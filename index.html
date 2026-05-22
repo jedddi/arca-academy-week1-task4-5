@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WEBB — See The Unseen</title>
+<meta name="description" content="An immersive landing page for the James Webb Space Telescope — infrared light from the dawn of the universe." />
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Spline 3D runtime — loaded later as an ES module inside the page (no build step needed) -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Manrope:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0A0A0A;
+    --bg-elev: #111111;
+    --line: #1C1C1C;
+    --line-2: #2A2A28;
+    --ink: #F2EFE8;
+    --ink-dim: #8A8A85;
+    --ink-mute: #5A5A55;
+    --gold: #C9A86A;
+    --gold-deep: #8C6F3A;
+    --cool: #2F4A6B;
+  }
+
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Manrope', system-ui, sans-serif;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 700px at 78% 8%, rgba(47, 74, 107, 0.18), transparent 60%),
+      radial-gradient(900px 600px at 12% 38%, rgba(40, 30, 20, 0.22), transparent 60%),
+      radial-gradient(1100px 700px at 65% 70%, rgba(47, 74, 107, 0.12), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  .font-display { font-family: 'Bricolage Grotesque', serif; letter-spacing: -0.03em; }
+  .font-mono    { font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.02em; }
+
+  /* Subtle grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: .55;
+    mix-blend-mode: overlay;
+  }
+
+  /* Page container */
+  .frame {
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 56px;
+    position: relative;
+  }
+
+  /* Vertical rails — now per-section <div class="rail-track"> so they can break around images */
+  .rails { position: relative; }
+
+  .rail-track {
+    position: absolute;
+    width: 1px;
+    background: rgba(255,255,255,0.04);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .rail-track[data-side="left"]  { left: 30%; }
+  .rail-track[data-side="right"] { left: 70%; }
+  /* default: full-height track (text-only sections) */
+  .rail-track:not([data-band]) { top: 0; bottom: 0; }
+  /* split tracks (image sections): top segment + bottom segment, gap defined inline */
+  .rail-track[data-band="top"]    { top: 0; }
+  .rail-track[data-band="bottom"] { bottom: 0; }
+
+  /* soft fade ends so rails don't terminate harshly */
+  .rail-track::before, .rail-track::after {
+    content: '';
+    position: absolute;
+    left: 0; width: 100%; height: 80px;
+    background: linear-gradient(180deg, var(--bg), transparent);
+  }
+  .rail-track::before { top: 0; }
+  .rail-track::after  { bottom: 0; transform: rotate(180deg); }
+
+  /* Tick labels on the left rail */
+  .tick {
+    position: absolute;
+    left: calc(30% - 6px);
+    transform: translateX(-100%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-mute);
+    padding-right: 14px;
+    z-index: 2;
+  }
+
+  /* Buttons */
+  .btn-outline {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+    background: transparent;
+    padding: 14px 26px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .35s, color .35s;
+    will-change: transform;
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+  .btn-outline:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .btn-outline:active { transform: translateY(0); }
+
+  .btn-pill {
+    display: inline-flex; align-items: center;
+    border: 1px solid rgba(255,255,255,0.7);
+    color: #fff; background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(6px);
+    padding: 10px 22px; border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    transition: transform .35s cubic-bezier(.2,.7,.2,1), background .35s;
+  }
+  .btn-pill:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+
+  /* Section label */
+  .sec-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  /* Heading display sizes */
+  .display-hero {
+    font-family: 'Bricolage Grotesque', serif;
+    font-weight: 700;
+    font-size: clamp(72px, 11vw, 168px);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+  }
+  .display-xl {
+    font-family: 'Bricolage Grotesque', serif;
+    font-weight: 700;
+    font-size: clamp(40px, 5.6vw, 84px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .display-lg {
+    font-family: 'Bricolage Grotesque', serif;
+    font-weight: 600;
+    font-size: clamp(26px, 2.4vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Image treatment — vignette into the page bg on all four sides */
+  .img-cinematic {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .img-cinematic img {
+    -webkit-mask-image:
+      radial-gradient(ellipse 80% 75% at 50% 50%, #000 20%, transparent 100%);
+            mask-image:
+      radial-gradient(ellipse 80% 75% at 50% 50%, #000 20%, transparent 100%);
+    -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+  }
+  /* Color treatment — faint cool blue, mostly for hero */
+  .img-cinematic::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(47,74,107,0.08), rgba(10,10,10,0.0));
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* Bright-image dampener for Pillars + Stephan's Quintet */
+  .img-dampened img { filter: brightness(0.5) contrast(1.05) saturate(0.78); }
+
+  /* HERO backdrop — full-bleed image behind nav + heading, with slow bottom fade only */
+  .hero-bg {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 820px;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+  }
+  .hero-bg::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      transparent 0%,
+      transparent 55%,
+      rgba(10,10,10,0.35) 70%,
+      rgba(10,10,10,0.78) 85%,
+      var(--bg) 100%);
+    pointer-events: none;
+  }
+  .hero-bg::before {
+    /* faint cool tint for cinematic mood */
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(47,74,107,0.08), rgba(10,10,10,0.0));
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  /* Keep nav legible over the image */
+  .nav-over-hero { background: linear-gradient(180deg, rgba(10,10,10,0.55), transparent); }
+
+  /* Ghost numerals behind the "what drives" cards */
+  .ghost-numeral {
+    font-family: 'Bricolage Grotesque', serif;
+    font-weight: 800;
+    font-size: clamp(120px, 13vw, 190px);
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    color: rgba(255,255,255,0.075);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  /* Reveal */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s cubic-bezier(.2,.7,.2,1), transform 1s cubic-bezier(.2,.7,.2,1); }
+  .reveal.is-in { opacity: 1; transform: translateY(0); }
+  .reveal[data-delay="1"] { transition-delay: .08s; }
+  .reveal[data-delay="2"] { transition-delay: .16s; }
+  .reveal[data-delay="3"] { transition-delay: .24s; }
+  .reveal[data-delay="4"] { transition-delay: .32s; }
+
+  /* Hero rise */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .rise { opacity: 0; animation: rise 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+  .rise-1 { animation-delay: .1s; }
+  .rise-2 { animation-delay: .25s; }
+  .rise-3 { animation-delay: .45s; }
+  .rise-4 { animation-delay: .65s; }
+  .rise-5 { animation-delay: .8s; }
+
+  /* Slow drift on hero image */
+  @keyframes drift {
+    0%, 100% { transform: scale(1.04) translateY(0); }
+    50%      { transform: scale(1.07) translateY(-10px); }
+  }
+  .drift { animation: drift 18s ease-in-out infinite; }
+
+  /* Diagonal corner shape in footer */
+  .corner-shape {
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 320px; height: 220px;
+    pointer-events: none;
+  }
+
+  /* Hex spinner used as WEBB glyph */
+  .hex-glyph {
+    width: 16px; height: 18px;
+    display: inline-block;
+    background:
+      conic-gradient(from 0deg,
+        var(--ink) 0 16.66%, transparent 16.66% 33.33%,
+        var(--ink) 33.33% 50%, transparent 50% 66.66%,
+        var(--ink) 66.66% 83.33%, transparent 83.33% 100%);
+    -webkit-mask: radial-gradient(circle, transparent 28%, #000 30%);
+            mask: radial-gradient(circle, transparent 28%, #000 30%);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  /* Connector dots for section [03] annotations */
+  .conn-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ink-dim);
+    box-shadow: 0 0 0 4px rgba(122,122,118,0.12);
+  }
+
+  /* Email field */
+  .email-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-2);
+    color: var(--ink);
+    padding: 8px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    width: 100%;
+    transition: border-color .3s;
+  }
+  .email-input::placeholder { color: var(--ink-mute); }
+  .email-input:focus { outline: none; border-color: var(--gold); }
+
+  /* Inline link hover */
+  .link {
+    position: relative; color: var(--ink-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    transition: color .3s;
+  }
+  .link:hover { color: var(--gold); }
+
+  /* Make sure interactive elements lift above grain */
+  header, main, footer { position: relative; z-index: 2; }
+
+  /* Small starfield speckle for section backdrops */
+  .speckle {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, rgba(255,255,255,0.5), transparent 50%),
+      radial-gradient(1px 1px at 78% 18%, rgba(255,255,255,0.4), transparent 50%),
+      radial-gradient(1px 1px at 33% 64%, rgba(255,255,255,0.35), transparent 50%),
+      radial-gradient(1.2px 1.2px at 88% 72%, rgba(255,255,255,0.55), transparent 50%),
+      radial-gradient(1px 1px at 55% 88%, rgba(255,255,255,0.3), transparent 50%),
+      radial-gradient(1px 1px at 8% 80%, rgba(255,255,255,0.25), transparent 50%);
+    pointer-events: none;
+  }
+
+  /* ===========  SPLINE BLACK HOLE STAGE  =========== */
+  /* .bh-band is the full-bleed wrapper. It is intentionally NOT inside .frame so it
+     spans the full viewport width. Height matches the original stage height (~720px).
+     A vertical linear-gradient mask makes the top/bottom edges fade into the page bg
+     rather than ending in a hard horizontal line. */
+  .bh-band {
+    position: relative;
+    width: 100%;
+    height: 720px;
+  }
+  .bh-band .spline-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    z-index: 0;
+  }
+  .bh-band .spline-stage canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: transparent;
+    pointer-events: none;
+  }
+  .bh-band .bh-row { min-height: 720px; }
+
+  /* Coordinate readout block (matches existing sec-label rhythm) */
+  .readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    line-height: 1.9;
+  }
+  .readout dt { color: var(--ink-mute); }
+  .readout dd { color: var(--ink); margin-left: 0; }
+
+  /* Reduced-motion: replace the live scene with a static glowing ring on the right */
+  @media (prefers-reduced-motion: reduce) {
+    .bh-band .spline-stage canvas { display: none; }
+    .bh-band .spline-stage::after {
+      content: '';
+      position: absolute;
+      left: 70%; top: 50%;
+      width: 420px; height: 420px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #000 38%, rgba(201, 168, 106, 0.22) 42%, transparent 70%);
+      box-shadow: 0 0 120px 8px rgba(201, 168, 106, 0.10);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .bh-band { height: 520px; }
+    .bh-band .bh-row { min-height: 520px; }
+  }
+
+  @media (max-width: 900px) {
+    .frame { padding-inline: 22px; }
+    .rail-track[data-side="left"]  { left: 6% !important; }
+    .rail-track[data-side="right"] { left: 94% !important; }
+    .tick { left: calc(6% - 6px) !important; }
+    .spline-stage { aspect-ratio: 4 / 5; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==========================  HERO BG (behind everything)  ========================== -->
+<div class="hero-bg" aria-hidden="true">
+  <img src="assets/jwst-hero-2.jpg" alt="" />
+</div>
+
+<!-- ==========================  NAV  ========================== -->
+<header class="frame pt-7 pb-4">
+  <nav class="grid grid-cols-12 items-start gap-6">
+    <a href="#" class="col-span-3 flex items-center gap-3 group">
+      <span class="hex-glyph"></span>
+      <span class="font-display font-bold tracking-[0.18em] text-[15px]" style="letter-spacing:.18em;">WEBB</span>
+    </a>
+
+    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Begin Journey</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Mission</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Instruments</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Deep Field</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-03">Cosmic Dawn</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-05">Event Horizon</a></li>
+    </ul>
+
+    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
+      <li><a class="hover:text-[color:var(--ink)]" href="#">About</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">Team</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">News</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">Contact</a></li>
+    </ul>
+
+    <div class="col-span-3 flex justify-end">
+      <button id="menuBtn" aria-label="Open menu" class="w-11 h-11 flex items-center justify-center border border-[color:var(--line-2)] hover:border-[color:var(--gold)] transition-colors">
+        <span class="block w-4 h-px bg-current relative before:content-[''] before:absolute before:-top-[5px] before:left-0 before:w-4 before:h-px before:bg-current after:content-[''] after:absolute after:top-[5px] after:left-0 after:w-4 after:h-px after:bg-current"></span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- ==========================  HERO  ========================== -->
+<main class="frame rails relative pb-32" style="padding-top: 560px;">
+
+  <!-- SPLINE / 21st.dev SLOT: hero (drop 3D unfolded mirror here, full-bleed behind text) -->
+  <div id="hero-spline-slot" class="absolute inset-x-0 top-0 -z-10"></div>
+
+  <!-- Rails: start below the hero image bottom-fade -->
+  <div class="rail-track" data-side="left"  style="top: 800px; bottom: 0;"></div>
+  <div class="rail-track" data-side="right" style="top: 800px; bottom: 0;"></div>
+
+  <!-- Mission 01 label — sits on the page, at the heading's top-left -->
+  <div class="grid grid-cols-12 gap-6 relative items-start">
+    <div class="col-span-3 sec-label rise rise-2">
+      <span style="color: var(--ink-dim);">[01]&nbsp;&nbsp;MISSION 01</span>
+    </div>
+    <div class="col-span-9"></div>
+
+    <!-- Heading on left + right column on same row -->
+    <h1 class="col-span-9 display-hero text-[color:var(--ink)] rise rise-3 mt-2">
+      See<br/>The Unseen.
+    </h1>
+    <div class="col-span-3 flex flex-col items-start gap-5 pt-8 rise rise-4">
+      <p class="text-[15px] leading-[1.5] text-[color:var(--ink)]">
+        Look Back<br/>To The Dawn.
+      </p>
+      <a href="#section-01" class="btn-outline" style="border-color: var(--gold-deep); color: var(--gold);">
+        Explore the Mission
+      </a>
+    </div>
+  </div>
+</main>
+
+<!-- ==========================  SECTION 01  ========================== -->
+<section id="section-01" class="frame rails relative pt-10 pb-40">
+  <span class="tick" style="top: 0;">[01]</span>
+  <!-- Split rails: stop above the cards row, resume below it -->
+  <div class="rail-track" data-side="left"  data-band="top"    style="height: 540px;"></div>
+  <div class="rail-track" data-side="right" data-band="top"    style="height: 540px;"></div>
+  <div class="rail-track" data-side="left"  data-band="bottom" style="top: 760px;"></div>
+  <div class="rail-track" data-side="right" data-band="bottom" style="top: 760px;"></div>
+
+  <!-- Section label row -->
+  <div class="grid grid-cols-12 gap-6 mb-20">
+    <div class="col-span-6 sec-label reveal">
+      <span style="color: var(--ink-dim);">[01]</span>
+      <span class="ml-2" style="color: var(--ink);">THE LAUNCH</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6 items-start">
+    <!-- Left: small image -->
+    <div class="col-span-3 reveal" data-delay="1">
+      <div class="img-cinematic" style="aspect-ratio: 4 / 5;">
+        <img src="assets/jwst-hero.jpg" alt="JWST mirror against deep starfield"
+             class="absolute inset-0 w-full h-full object-cover object-[center_30%]" />
+      </div>
+    </div>
+
+    <!-- Middle: paragraph -->
+    <div class="col-span-6 pl-6 reveal" data-delay="2">
+      <p class="display-lg max-w-[520px]">
+        <span class="text-[color:var(--ink)]">We leave behind the visible.</span>
+        <span class="text-[color:var(--ink-mute)]"> The wavelengths, the warmth, the limits we have always seen.</span>
+      </p>
+
+      <div class="mt-16">
+        <p class="sec-label mb-8">What Drives The Mirror <span style="color:var(--ink-mute);">(3)</span></p>
+
+        <div class="grid grid-cols-2 gap-8 relative">
+          <!-- Ghost numerals — sit BEHIND the cards, centered around the cards row -->
+          <div class="absolute inset-x-0 flex justify-around pointer-events-none -z-0" aria-hidden="true"
+               style="top: 50%; transform: translateY(-50%);">
+            <span class="ghost-numeral">01</span>
+            <span class="ghost-numeral">02</span>
+          </div>
+
+          <div class="relative z-10">
+            <p class="font-mono uppercase text-[11px] tracking-[0.22em] text-[color:var(--ink)] mb-3">Infrared</p>
+            <p class="text-[13px] leading-[1.65] text-[color:var(--ink-dim)] max-w-[180px]">
+              The eye that sees through dust, where stars are still forming.
+            </p>
+          </div>
+
+          <div class="relative z-10">
+            <p class="font-mono uppercase text-[11px] tracking-[0.22em] text-[color:var(--ink)] mb-3">Deep Time</p>
+            <p class="text-[13px] leading-[1.65] text-[color:var(--ink-dim)] max-w-[180px]">
+              Light that left its source long before Earth had a name.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right edge: thin partial card peeking (suggests more on scroll) -->
+    <div class="col-start-11 col-span-2 reveal" data-delay="3">
+      <div class="h-full pl-6 opacity-60">
+        <p class="font-mono uppercase text-[11px] tracking-[0.22em] text-[color:var(--ink-dim)] mb-3">Photon Memory</p>
+        <p class="text-[13px] leading-[1.65] text-[color:var(--ink-mute)] max-w-[160px]">
+          The faintest light still arrives —
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================  SECTION 02  ========================== -->
+<section id="section-02" class="frame rails relative pt-14 pb-44">
+  <span class="tick" style="top: 0;">[02]</span>
+  <!-- Continuous rails (image is narrower than the rail span — sits between them) -->
+  <div class="rail-track" data-side="left"></div>
+  <div class="rail-track" data-side="right"></div>
+
+  <!-- Tick markers along the left rail -->
+  <div class="absolute" style="left: calc(30% - 6px); top: 140px; transform: translateX(-100%);">
+    <div class="flex flex-col gap-12 font-mono text-[10px] tracking-[0.08em] pr-3 text-right" style="color: var(--ink-dim);">
+      <span>[01]</span>
+      <span>[02]</span>
+      <span>[03]</span>
+      <span>[04]</span>
+      <span>[05]</span>
+      <span>[06]</span>
+    </div>
+  </div>
+
+  <!-- Section header row -->
+  <div class="grid grid-cols-12 gap-6 mb-16">
+    <div class="col-span-6 sec-label reveal">
+      <span style="color: var(--ink-dim);">[02]</span>
+      <span class="ml-2" style="color: var(--ink);">FIRST LIGHT</span>
+    </div>
+    <div class="col-start-9 col-span-4 sec-label reveal" data-delay="1">
+      EVERY PHOTON REVEALS<br/>SOMETHING ANCIENT
+    </div>
+  </div>
+
+  <!-- Centered image — sits BETWEEN the rails (30%-70%) so tick marks stay visible -->
+  <div class="grid grid-cols-12 gap-6">
+    <div class="col-start-5 col-span-4 reveal" data-delay="1">
+      <div class="img-cinematic img-dampened" style="aspect-ratio: 5 / 6;">
+        <img src="assets/cosmiclandmark/pillars-of-creation.png"
+             alt="JWST view of the Pillars of Creation"
+             class="absolute inset-0 w-full h-full object-cover" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Content under image: left-side mini label sits next to heading, heading aligned with image left -->
+  <div class="grid grid-cols-12 gap-6 mt-10 items-start">
+    <div class="col-start-4 col-span-1 reveal" data-delay="1" style="text-align: right;">
+      <p class="sec-label" style="color: var(--ink-dim); line-height: 1.4;">
+        [02]<br/>PHASE 2<br/><span style="color: var(--ink);">STAR&nbsp;FORGE</span>
+      </p>
+    </div>
+    <div class="col-start-5 col-span-6 reveal" data-delay="2">
+      <h2 class="display-xl text-[color:var(--ink)] mb-7">The First Step<br/>Beyond The Veil.</h2>
+      <p class="text-[14px] leading-[1.85] text-[color:var(--ink-dim)] max-w-[460px] mb-9">
+        A column of dust, untouched and distant. Here, visible light fades into silence —
+        leaving only heat, and the slow weight of newborn stars.<br/><br/>
+        It is not about how far the mirror has carried us, but realising the dust
+        was never empty to begin with.
+      </p>
+      <a href="#" class="btn-outline">View Pillars</a>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================  SECTION 03  ========================== -->
+<section id="section-03" class="frame rails relative pt-20 pb-44">
+  <span class="tick" style="top: 0;">[03]</span>
+  <!-- Continuous rails (mostly text; the small Stephan's Quintet thumb sits to the side of the rail) -->
+  <div class="rail-track" data-side="left"></div>
+  <div class="rail-track" data-side="right"></div>
+
+  <div class="grid grid-cols-12 gap-6 mb-14">
+    <div class="col-span-6 sec-label reveal">
+      <span style="color: var(--ink-dim);">[03]</span>
+      <span class="ml-2" style="color: var(--ink);">BEYOND THE MIRROR</span>
+    </div>
+  </div>
+
+  <!-- Large mixed-tone headline -->
+  <div class="grid grid-cols-12 gap-6 relative">
+    <h2 class="col-start-2 col-span-7 display-xl reveal" data-delay="1">
+      <span class="text-[color:var(--ink)]">It was never just</span>
+      <span class="text-[color:var(--ink)]"> about the mirror.</span>
+      <span class="text-[color:var(--ink)]"> Every photon, every</span>
+      <span class="text-[color:var(--ink)]"> silence we caught</span>
+      <span class="text-[color:var(--ink-mute)]">was shaping something far greater than itself.</span>
+    </h2>
+
+    <!-- Annotations on the right -->
+    <div class="col-start-10 col-span-3 flex flex-col gap-16 mt-2 reveal" data-delay="2">
+      <div class="flex items-start gap-3">
+        <span class="conn-dot mt-2"></span>
+        <p class="sec-label" style="color: var(--ink);">We became<br/>something seeing.</p>
+      </div>
+      <div class="flex items-start gap-3 ml-6">
+        <span class="conn-dot mt-2"></span>
+        <p class="sec-label" style="color: var(--ink);">We faced<br/>the unknown.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lower annotation strip + small Stephan's Quintet thumb -->
+  <div class="grid grid-cols-12 gap-6 mt-24 items-end">
+    <div class="col-start-2 col-span-3 reveal" data-delay="3">
+      <div class="flex items-start gap-3">
+        <span class="conn-dot mt-2"></span>
+        <p class="sec-label" style="color: var(--ink);">We unfolded<br/>in the dark.</p>
+      </div>
+    </div>
+    <div class="col-span-4 reveal" data-delay="3">
+      <div class="img-cinematic img-dampened" style="aspect-ratio: 1/1; width: 100%; max-width: 420px;">
+        <img src="assets/cosmiclandmark/stephans-quintet-2.jpg"
+             alt="Stephan's Quintet — five galaxies"
+             class="absolute inset-0 w-full h-full object-cover" />
+      </div>
+    </div>
+    <div class="col-start-10 col-span-3 reveal" data-delay="3">
+      <p class="sec-label" style="color: var(--ink);">
+        <span class="conn-dot inline-block mr-2 align-middle"></span>
+        We saw 13&nbsp;billion years<br/>before us.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================  SECTION 04  ========================== -->
+<section id="section-04" class="frame rails relative pt-16 pb-24">
+  <span class="tick" style="top: 0;">[04]</span>
+  <!-- Top rails only — the Southern Ring image sits at the bottom of the section so rails stop above it -->
+  <div class="rail-track" data-side="left"  data-band="top" style="height: 480px;"></div>
+  <div class="rail-track" data-side="right" data-band="top" style="height: 480px;"></div>
+
+  <div class="grid grid-cols-12 gap-6 mb-10">
+    <div class="col-start-5 col-span-4 sec-label reveal text-center">
+      <span style="color: var(--ink-dim);">[04]</span>
+      <span class="ml-2" style="color: var(--ink);">FINAL TRANSMISSION</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6 mb-10">
+    <h2 class="col-start-3 col-span-8 display-hero text-center text-[color:var(--ink)] reveal" data-delay="1"
+        style="font-size: clamp(56px, 8.4vw, 124px); line-height: 0.98; letter-spacing: -0.04em;">
+      The Light<br/>Never Stops.
+    </h2>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6 mb-16">
+    <p class="col-start-4 col-span-6 text-center text-[13px] leading-[1.8] text-[color:var(--ink-dim)] reveal" data-delay="2">
+      What we found was never just out there —<br/>
+      it has been travelling toward us all along.
+    </p>
+  </div>
+
+  <!-- Large bottom image with pill button -->
+  <div class="grid grid-cols-12 gap-6">
+    <div class="col-start-3 col-span-8 reveal" data-delay="3">
+      <div class="img-cinematic relative" style="aspect-ratio: 16 / 11;">
+        <img src="assets/cosmiclandmark/southern_ring_nebula.png"
+             alt="Southern Ring Nebula — JWST"
+             class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 flex items-start justify-center pt-10 z-10">
+          <a href="#" class="btn-pill">Observe Again</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================  SECTION 05 — EVENT HORIZON  ========================== -->
+<section id="section-05" class="relative pt-28 pb-40">
+
+  <!-- Frame wrapper for rails + tick + section label row (frame-constrained) -->
+  <div class="frame rails relative">
+    <span class="tick" style="top: 0;">[05]</span>
+    <div class="rail-track" data-side="left"  data-band="top"    style="height: 220px;"></div>
+    <div class="rail-track" data-side="right" data-band="top"    style="height: 220px;"></div>
+
+    <div class="grid grid-cols-12 gap-6 mb-16">
+      <div class="col-span-6 sec-label reveal">
+        <span style="color: var(--ink-dim);">[05]</span>
+        <span class="ml-2" style="color: var(--ink);">EVENT HORIZON</span>
+      </div>
+      <div class="col-start-9 col-span-4 sec-label reveal" data-delay="1" style="color: var(--ink-dim);">
+        WHERE GRAVITY<br/>OUTRUNS LIGHT
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-bleed hero band — canvas spans viewport edge to edge, soft top/bottom fade.
+       Text overlay sits inside a .frame on the left (col-span-5) so it aligns with the
+       rest of the site, even though the canvas behind it extends past the frame. -->
+  <div class="bh-band">
+    <div class="spline-stage" aria-hidden="true">
+      <canvas id="canvas3d"
+              data-src="https://prod.spline.design/qn1N104nhlHyEGxv/scene.splinecode"></canvas>
+    </div>
+
+    <div class="frame relative">
+      <div class="grid grid-cols-12 gap-6 items-center bh-row">
+        <div class="col-span-12 md:col-span-5 reveal relative z-10" data-delay="1">
+          <h2 class="display-xl text-[color:var(--ink)] mb-8" style="font-size: clamp(38px, 5.2vw, 78px);">
+            Where Light<br/>
+            <span style="color: var(--ink-mute);">Forgets To</span><br/>
+            Return.
+          </h2>
+
+          <p class="text-[14px] leading-[1.85] text-[color:var(--ink-dim)] max-w-[440px] mb-10">
+            At the centre of every galaxy, a silence so dense that even photons surrender.
+            Webb's infrared eye traces the warm dust spiralling inward — the last warmth
+            before the horizon, the last signal before the void.<br/><br/>
+            <span style="color: var(--ink-mute);">
+              We do not see the black hole. We see what it takes.
+            </span>
+          </p>
+
+          <dl class="readout grid grid-cols-2 gap-x-10 gap-y-1 max-w-[420px] mb-10">
+            <dt>Designation</dt><dd>Sagittarius A&star;</dd>
+            <dt>Mass</dt>       <dd>4.297 × 10⁶ M&#8857;</dd>
+            <dt>Distance</dt>   <dd>26,673 ly</dd>
+            <dt>Band</dt>       <dd>NIRCam · MIRI</dd>
+          </dl>
+
+          <a href="#" class="btn-outline">Trace The Horizon</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lower annotation strip + bottom rails -->
+  <div class="frame rails relative mt-32">
+    <div class="rail-track" data-side="left"  data-band="bottom" style="top: 0; bottom: 0;"></div>
+    <div class="rail-track" data-side="right" data-band="bottom" style="top: 0; bottom: 0;"></div>
+
+    <div class="grid grid-cols-12 gap-6">
+      <div class="col-start-2 col-span-3 reveal" data-delay="1">
+        <div class="flex items-start gap-3">
+          <span class="conn-dot mt-2"></span>
+          <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
+            Accretion<br/><span style="color: var(--ink-dim);">heat at the rim.</span>
+          </p>
+        </div>
+      </div>
+      <div class="col-start-6 col-span-3 reveal" data-delay="2">
+        <div class="flex items-start gap-3">
+          <span class="conn-dot mt-2"></span>
+          <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
+            Photon Sphere<br/><span style="color: var(--ink-dim);">light bends, then bends back.</span>
+          </p>
+        </div>
+      </div>
+      <div class="col-start-10 col-span-3 reveal" data-delay="3">
+        <div class="flex items-start gap-3">
+          <span class="conn-dot mt-2"></span>
+          <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
+            Singularity<br/><span style="color: var(--ink-dim);">no signal escapes.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================  FOOTER  ========================== -->
+<footer class="frame rails relative pt-24 pb-12">
+
+  <!-- Continuous rails through footer -->
+  <div class="rail-track" data-side="left"></div>
+  <div class="rail-track" data-side="right"></div>
+
+  <div class="grid grid-cols-12 gap-6 items-start">
+    <!-- Brand -->
+    <div class="col-span-3 flex flex-col gap-2">
+      <div class="flex items-center gap-3">
+        <span class="hex-glyph"></span>
+        <span class="font-display font-bold tracking-[0.18em] text-[18px]" style="letter-spacing:.18em;">WEBB</span>
+      </div>
+      <p class="text-[12px] text-[color:var(--ink-dim)] mt-1 max-w-[200px]">
+        An infrared eye on the early universe.
+      </p>
+    </div>
+
+    <!-- Nav columns -->
+    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Deep Field</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Begin Journey</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Pillars</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Star Forge</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#section-03">The Unknown</a></li>
+    </ul>
+
+    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
+      <li><a class="hover:text-[color:var(--ink)]" href="#">About</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">Team</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">News</a></li>
+      <li><a class="hover:text-[color:var(--ink)]" href="#">Contact</a></li>
+    </ul>
+
+    <!-- Email -->
+    <div class="col-span-3 flex flex-col gap-3">
+      <p class="sec-label" style="color:var(--ink);">Stay In Touch</p>
+      <form onsubmit="event.preventDefault(); this.querySelector('input').value=''; this.querySelector('p').textContent='— received.';" class="flex flex-col gap-2">
+        <input class="email-input" type="email" required placeholder="Your email"/>
+        <p class="text-[10px] font-mono tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">&nbsp;</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="grid grid-cols-12 gap-6 mt-20 pt-6 border-t border-[color:var(--line)]">
+    <p class="col-span-6 font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
+      © 2026 — WEBB
+    </p>
+    <p class="col-span-6 text-right font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
+      Privacy Policy &nbsp;&nbsp;|&nbsp;&nbsp; Terms and Conditions
+    </p>
+  </div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Smooth nav scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href').slice(1);
+      if (!id) return;
+      const t = document.getElementById(id);
+      if (!t) return;
+      e.preventDefault();
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+
+<!-- Spline 3D black hole — vanilla ES-module import from CDN, no build step required.
+     Uses @splinetool/runtime's Application class (the bare runtime, not the spline-viewer
+     web component) for full control of the canvas. Lazy-loads the scene when the section
+     scrolls near the viewport. -->
+<script type="module">
+  const canvas = document.getElementById('canvas3d');
+  if (canvas && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const sceneUrl = canvas.dataset.src;
+    let loaded = false;
+    const init = async () => {
+      if (loaded) return;
+      loaded = true;
+      const { Application } = await import('https://esm.sh/@splinetool/runtime@1.9.48');
+      const app = new Application(canvas);
+      await app.load(sceneUrl);
+    };
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          init();
+          io.disconnect();
+        }
+      });
+    }, { rootMargin: '600px 0px' });
+    io.observe(canvas);
+  }
+</script>
+
+</body>
+</html>
