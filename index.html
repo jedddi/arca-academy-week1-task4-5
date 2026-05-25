@@ -60,11 +60,11 @@
     mix-blend-mode: overlay;
   }
 
-  /* Page container */
+  /* Page container — smooth padding scale from 20px (phone) up to 56px (desktop) */
   .frame {
     max-width: 1440px;
     margin-inline: auto;
-    padding-inline: 56px;
+    padding-inline: clamp(20px, 4vw, 56px);
     position: relative;
   }
 
@@ -148,25 +148,25 @@
     color: var(--ink-dim);
   }
 
-  /* Heading display sizes */
+  /* Heading display sizes — smooth scale 320 → 1440 with no breakpoint snap */
   .display-hero {
     font-family: 'Bricolage Grotesque', serif;
     font-weight: 700;
-    font-size: clamp(72px, 11vw, 168px);
+    font-size: clamp(44px, 11vw, 168px);
     line-height: 0.92;
     letter-spacing: -0.045em;
   }
   .display-xl {
     font-family: 'Bricolage Grotesque', serif;
     font-weight: 700;
-    font-size: clamp(40px, 5.6vw, 84px);
+    font-size: clamp(30px, 5.6vw, 84px);
     line-height: 1.02;
     letter-spacing: -0.035em;
   }
   .display-lg {
     font-family: 'Bricolage Grotesque', serif;
     font-weight: 600;
-    font-size: clamp(26px, 2.4vw, 38px);
+    font-size: clamp(22px, 2.4vw, 38px);
     line-height: 1.1;
     letter-spacing: -0.02em;
   }
@@ -197,11 +197,12 @@
   /* Bright-image dampener for Pillars + Stephan's Quintet */
   .img-dampened img { filter: brightness(0.5) contrast(1.05) saturate(0.78); }
 
-  /* HERO backdrop — full-bleed image behind nav + heading, with slow bottom fade only */
+  /* HERO backdrop — full-bleed image behind nav + heading, with slow bottom fade only.
+     Height scales smoothly with viewport so heading stays above the fold. */
   .hero-bg {
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 820px;
+    height: clamp(380px, 44vw, 640px);
     overflow: hidden;
     z-index: 0;
     pointer-events: none;
@@ -351,7 +352,7 @@
   .bh-band {
     position: relative;
     width: 100%;
-    height: 720px;
+    height: clamp(440px, 50vw, 720px);
   }
   .bh-band .spline-stage {
     position: absolute;
@@ -368,7 +369,7 @@
     background: transparent;
     pointer-events: none;
   }
-  .bh-band .bh-row { min-height: 720px; }
+  .bh-band .bh-row { min-height: clamp(440px, 50vw, 720px); }
 
   /* Coordinate readout block (matches existing sec-label rhythm) */
   .readout {
@@ -398,17 +399,17 @@
     }
   }
 
-  @media (max-width: 900px) {
-    .bh-band { height: 520px; }
-    .bh-band .bh-row { min-height: 520px; }
-  }
-
-  @media (max-width: 900px) {
-    .frame { padding-inline: 22px; }
-    .rail-track[data-side="left"]  { left: 6% !important; }
-    .rail-track[data-side="right"] { left: 94% !important; }
-    .tick { left: calc(6% - 6px) !important; }
-    .spline-stage { aspect-ratio: 4 / 5; }
+  /* ===== Stacked layout: phones + tablets (<1024px) =====
+     The 12-col desktop grid needs real width to host narrow sidebars; below the
+     lg: breakpoint we let everything stack via Tailwind responsive prefixes. The
+     only CSS that switches at 1024 is rail/tick positioning and a few hide rules,
+     since they live outside the Tailwind grid. */
+  @media (max-width: 1023px) {
+    .rail-track[data-side="left"]  { left: 4vw; }
+    .rail-track[data-side="right"] { right: 4vw; left: auto; }
+    .tick { left: calc(4vw - 4px); font-size: 10px; padding-right: 8px; }
+    .section-02-ticks { display: none; }
+    .spline-stage { aspect-ratio: auto; }
   }
 </style>
 </head>
@@ -422,12 +423,12 @@
 <!-- ==========================  NAV  ========================== -->
 <header class="frame pt-7 pb-4">
   <nav class="grid grid-cols-12 items-start gap-6">
-    <a href="#" class="col-span-3 flex items-center gap-3 group">
+    <a href="#" class="col-span-6 lg:col-span-3 flex items-center gap-3 group">
       <span class="hex-glyph"></span>
       <span class="font-display font-bold tracking-[0.18em] text-[15px]" style="letter-spacing:.18em;">WEBB</span>
     </a>
 
-    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
+    <ul class="hidden lg:block lg:col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
       <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Begin Journey</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Mission</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Instruments</a></li>
@@ -436,14 +437,14 @@
       <li><a class="hover:text-[color:var(--ink)]" href="#section-05">Event Horizon</a></li>
     </ul>
 
-    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
+    <ul class="hidden lg:block lg:col-span-3 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.18em] text-[color:var(--ink-dim)] space-y-0">
       <li><a class="hover:text-[color:var(--ink)]" href="#">About</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#">Team</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#">News</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#">Contact</a></li>
     </ul>
 
-    <div class="col-span-3 flex justify-end">
+    <div class="col-span-6 lg:col-span-3 flex justify-end">
       <button id="menuBtn" aria-label="Open menu" class="w-11 h-11 flex items-center justify-center border border-[color:var(--line-2)] hover:border-[color:var(--gold)] transition-colors">
         <span class="block w-4 h-px bg-current relative before:content-[''] before:absolute before:-top-[5px] before:left-0 before:w-4 before:h-px before:bg-current after:content-[''] after:absolute after:top-[5px] after:left-0 after:w-4 after:h-px after:bg-current"></span>
       </button>
@@ -452,27 +453,27 @@
 </header>
 
 <!-- ==========================  HERO  ========================== -->
-<main class="frame rails relative pb-32" style="padding-top: 560px;">
+<main class="frame rails relative pb-20 lg:pb-32 hero-main" style="padding-top: clamp(280px, 28vw, 420px);">
 
   <!-- SPLINE / 21st.dev SLOT: hero (drop 3D unfolded mirror here, full-bleed behind text) -->
   <div id="hero-spline-slot" class="absolute inset-x-0 top-0 -z-10"></div>
 
   <!-- Rails: start below the hero image bottom-fade -->
-  <div class="rail-track" data-side="left"  style="top: 800px; bottom: 0;"></div>
-  <div class="rail-track" data-side="right" style="top: 800px; bottom: 0;"></div>
+  <div class="rail-track" data-side="left"  style="top: clamp(420px, 42vw, 620px); bottom: 0;"></div>
+  <div class="rail-track" data-side="right" style="top: clamp(420px, 42vw, 620px); bottom: 0;"></div>
 
   <!-- Mission 01 label — sits on the page, at the heading's top-left -->
   <div class="grid grid-cols-12 gap-6 relative items-start">
-    <div class="col-span-3 sec-label rise rise-2">
+    <div class="col-span-12 lg:col-span-3 sec-label rise rise-2">
       <span style="color: var(--ink-dim);">[01]&nbsp;&nbsp;MISSION 01</span>
     </div>
-    <div class="col-span-9"></div>
+    <div class="hidden lg:block lg:col-span-9"></div>
 
     <!-- Heading on left + right column on same row -->
-    <h1 class="col-span-9 display-hero text-[color:var(--ink)] rise rise-3 mt-2">
+    <h1 class="col-span-12 lg:col-span-9 display-hero text-[color:var(--ink)] rise rise-3 mt-2">
       See<br/>The Unseen.
     </h1>
-    <div class="col-span-3 flex flex-col items-start gap-5 pt-8 rise rise-4">
+    <div class="col-span-12 lg:col-span-3 flex flex-col items-start gap-5 pt-4 lg:pt-8 rise rise-4">
       <p class="text-[15px] leading-[1.5] text-[color:var(--ink)]">
         Look Back<br/>To The Dawn.
       </p>
@@ -494,15 +495,15 @@
 
   <!-- Section label row -->
   <div class="grid grid-cols-12 gap-6 mb-20">
-    <div class="col-span-6 sec-label reveal">
+    <div class="col-span-12 lg:col-span-6 sec-label reveal">
       <span style="color: var(--ink-dim);">[01]</span>
       <span class="ml-2" style="color: var(--ink);">THE LAUNCH</span>
     </div>
   </div>
 
-  <div class="grid grid-cols-12 gap-6 items-start">
+  <div class="grid grid-cols-12 gap-6 lg:gap-6 items-start">
     <!-- Left: small image -->
-    <div class="col-span-3 reveal" data-delay="1">
+    <div class="col-span-12 lg:col-span-3 reveal" data-delay="1">
       <div class="img-cinematic" style="aspect-ratio: 4 / 5;">
         <img src="assets/jwst-hero.jpg" alt="JWST mirror against deep starfield"
              class="absolute inset-0 w-full h-full object-cover object-[center_30%]" />
@@ -510,16 +511,16 @@
     </div>
 
     <!-- Middle: paragraph -->
-    <div class="col-span-6 pl-6 reveal" data-delay="2">
+    <div class="col-span-12 lg:col-span-6 lg:pl-6 reveal" data-delay="2">
       <p class="display-lg max-w-[520px]">
         <span class="text-[color:var(--ink)]">We leave behind the visible.</span>
         <span class="text-[color:var(--ink-mute)]"> The wavelengths, the warmth, the limits we have always seen.</span>
       </p>
 
-      <div class="mt-16">
+      <div class="mt-10 lg:mt-16">
         <p class="sec-label mb-8">What Drives The Mirror <span style="color:var(--ink-mute);">(3)</span></p>
 
-        <div class="grid grid-cols-2 gap-8 relative">
+        <div class="grid grid-cols-2 gap-6 lg:gap-8 relative">
           <!-- Ghost numerals — sit BEHIND the cards, centered around the cards row -->
           <div class="absolute inset-x-0 flex justify-around pointer-events-none -z-0" aria-hidden="true"
                style="top: 50%; transform: translateY(-50%);">
@@ -545,8 +546,8 @@
     </div>
 
     <!-- Right edge: thin partial card peeking (suggests more on scroll) -->
-    <div class="col-start-11 col-span-2 reveal" data-delay="3">
-      <div class="h-full pl-6 opacity-60">
+    <div class="col-span-12 lg:col-start-11 lg:col-span-2 reveal" data-delay="3">
+      <div class="h-full lg:pl-6 opacity-60">
         <p class="font-mono uppercase text-[11px] tracking-[0.22em] text-[color:var(--ink-dim)] mb-3">Photon Memory</p>
         <p class="text-[13px] leading-[1.65] text-[color:var(--ink-mute)] max-w-[160px]">
           The faintest light still arrives —
@@ -564,7 +565,7 @@
   <div class="rail-track" data-side="right"></div>
 
   <!-- Tick markers along the left rail -->
-  <div class="absolute" style="left: calc(30% - 6px); top: 140px; transform: translateX(-100%);">
+  <div class="section-02-ticks absolute" style="left: calc(30% - 6px); top: 140px; transform: translateX(-100%);">
     <div class="flex flex-col gap-12 font-mono text-[10px] tracking-[0.08em] pr-3 text-right" style="color: var(--ink-dim);">
       <span>[01]</span>
       <span>[02]</span>
@@ -577,18 +578,18 @@
 
   <!-- Section header row -->
   <div class="grid grid-cols-12 gap-6 mb-16">
-    <div class="col-span-6 sec-label reveal">
+    <div class="col-span-12 lg:col-span-6 sec-label reveal">
       <span style="color: var(--ink-dim);">[02]</span>
       <span class="ml-2" style="color: var(--ink);">FIRST LIGHT</span>
     </div>
-    <div class="col-start-9 col-span-4 sec-label reveal" data-delay="1">
+    <div class="col-span-12 lg:col-start-9 lg:col-span-4 sec-label reveal" data-delay="1">
       EVERY PHOTON REVEALS<br/>SOMETHING ANCIENT
     </div>
   </div>
 
   <!-- Centered image — sits BETWEEN the rails (30%-70%) so tick marks stay visible -->
   <div class="grid grid-cols-12 gap-6">
-    <div class="col-start-5 col-span-4 reveal" data-delay="1">
+    <div class="col-span-12 lg:col-start-5 lg:col-span-4 reveal" data-delay="1">
       <div class="img-cinematic img-dampened" style="aspect-ratio: 5 / 6;">
         <img src="assets/cosmiclandmark/pillars-of-creation.png"
              alt="JWST view of the Pillars of Creation"
@@ -599,12 +600,12 @@
 
   <!-- Content under image: left-side mini label sits next to heading, heading aligned with image left -->
   <div class="grid grid-cols-12 gap-6 mt-10 items-start">
-    <div class="col-start-4 col-span-1 reveal" data-delay="1" style="text-align: right;">
+    <div class="col-span-12 lg:col-start-4 lg:col-span-1 reveal lg:text-right" data-delay="1">
       <p class="sec-label" style="color: var(--ink-dim); line-height: 1.4;">
         [02]<br/>PHASE 2<br/><span style="color: var(--ink);">STAR&nbsp;FORGE</span>
       </p>
     </div>
-    <div class="col-start-5 col-span-6 reveal" data-delay="2">
+    <div class="col-span-12 lg:col-start-5 lg:col-span-6 reveal" data-delay="2">
       <h2 class="display-xl text-[color:var(--ink)] mb-7">The First Step<br/>Beyond The Veil.</h2>
       <p class="text-[14px] leading-[1.85] text-[color:var(--ink-dim)] max-w-[460px] mb-9">
         A column of dust, untouched and distant. Here, visible light fades into silence —
@@ -625,7 +626,7 @@
   <div class="rail-track" data-side="right"></div>
 
   <div class="grid grid-cols-12 gap-6 mb-14">
-    <div class="col-span-6 sec-label reveal">
+    <div class="col-span-12 lg:col-span-6 sec-label reveal">
       <span style="color: var(--ink-dim);">[03]</span>
       <span class="ml-2" style="color: var(--ink);">BEYOND THE MIRROR</span>
     </div>
@@ -633,7 +634,7 @@
 
   <!-- Large mixed-tone headline -->
   <div class="grid grid-cols-12 gap-6 relative">
-    <h2 class="col-start-2 col-span-7 display-xl reveal" data-delay="1">
+    <h2 class="col-span-12 lg:col-start-2 lg:col-span-7 display-xl reveal" data-delay="1">
       <span class="text-[color:var(--ink)]">It was never just</span>
       <span class="text-[color:var(--ink)]"> about the mirror.</span>
       <span class="text-[color:var(--ink)]"> Every photon, every</span>
@@ -642,12 +643,12 @@
     </h2>
 
     <!-- Annotations on the right -->
-    <div class="col-start-10 col-span-3 flex flex-col gap-16 mt-2 reveal" data-delay="2">
+    <div class="col-span-12 lg:col-start-10 lg:col-span-3 flex flex-col gap-8 lg:gap-16 mt-6 lg:mt-2 reveal" data-delay="2">
       <div class="flex items-start gap-3">
         <span class="conn-dot mt-2"></span>
         <p class="sec-label" style="color: var(--ink);">We became<br/>something seeing.</p>
       </div>
-      <div class="flex items-start gap-3 ml-6">
+      <div class="flex items-start gap-3 lg:ml-6">
         <span class="conn-dot mt-2"></span>
         <p class="sec-label" style="color: var(--ink);">We faced<br/>the unknown.</p>
       </div>
@@ -655,21 +656,21 @@
   </div>
 
   <!-- Lower annotation strip + small Stephan's Quintet thumb -->
-  <div class="grid grid-cols-12 gap-6 mt-24 items-end">
-    <div class="col-start-2 col-span-3 reveal" data-delay="3">
+  <div class="grid grid-cols-12 gap-6 mt-16 lg:mt-24 items-end">
+    <div class="col-span-12 lg:col-start-2 lg:col-span-3 reveal" data-delay="3">
       <div class="flex items-start gap-3">
         <span class="conn-dot mt-2"></span>
         <p class="sec-label" style="color: var(--ink);">We unfolded<br/>in the dark.</p>
       </div>
     </div>
-    <div class="col-span-4 reveal" data-delay="3">
-      <div class="img-cinematic img-dampened" style="aspect-ratio: 1/1; width: 100%; max-width: 420px;">
+    <div class="col-span-12 lg:col-span-4 reveal" data-delay="3">
+      <div class="img-cinematic img-dampened mx-auto" style="aspect-ratio: 1/1; width: 100%; max-width: 420px;">
         <img src="assets/cosmiclandmark/stephans-quintet-2.jpg"
              alt="Stephan's Quintet — five galaxies"
              class="absolute inset-0 w-full h-full object-cover" />
       </div>
     </div>
-    <div class="col-start-10 col-span-3 reveal" data-delay="3">
+    <div class="col-span-12 lg:col-start-10 lg:col-span-3 reveal" data-delay="3">
       <p class="sec-label" style="color: var(--ink);">
         <span class="conn-dot inline-block mr-2 align-middle"></span>
         We saw 13&nbsp;billion years<br/>before us.
@@ -686,21 +687,21 @@
   <div class="rail-track" data-side="right" data-band="top" style="height: 480px;"></div>
 
   <div class="grid grid-cols-12 gap-6 mb-10">
-    <div class="col-start-5 col-span-4 sec-label reveal text-center">
+    <div class="col-span-12 lg:col-start-5 lg:col-span-4 sec-label reveal text-center">
       <span style="color: var(--ink-dim);">[04]</span>
       <span class="ml-2" style="color: var(--ink);">FINAL TRANSMISSION</span>
     </div>
   </div>
 
   <div class="grid grid-cols-12 gap-6 mb-10">
-    <h2 class="col-start-3 col-span-8 display-hero text-center text-[color:var(--ink)] reveal" data-delay="1"
-        style="font-size: clamp(56px, 8.4vw, 124px); line-height: 0.98; letter-spacing: -0.04em;">
+    <h2 class="col-span-12 lg:col-start-3 lg:col-span-8 display-hero text-center text-[color:var(--ink)] reveal" data-delay="1"
+        style="font-size: clamp(48px, 8.4vw, 124px); line-height: 0.98; letter-spacing: -0.04em;">
       The Light<br/>Never Stops.
     </h2>
   </div>
 
   <div class="grid grid-cols-12 gap-6 mb-16">
-    <p class="col-start-4 col-span-6 text-center text-[13px] leading-[1.8] text-[color:var(--ink-dim)] reveal" data-delay="2">
+    <p class="col-span-12 lg:col-start-4 lg:col-span-6 text-center text-[13px] leading-[1.8] text-[color:var(--ink-dim)] reveal" data-delay="2">
       What we found was never just out there —<br/>
       it has been travelling toward us all along.
     </p>
@@ -708,12 +709,12 @@
 
   <!-- Large bottom image with pill button -->
   <div class="grid grid-cols-12 gap-6">
-    <div class="col-start-3 col-span-8 reveal" data-delay="3">
+    <div class="col-span-12 lg:col-start-3 lg:col-span-8 reveal" data-delay="3">
       <div class="img-cinematic relative" style="aspect-ratio: 16 / 11;">
         <img src="assets/cosmiclandmark/southern_ring_nebula.png"
              alt="Southern Ring Nebula — JWST"
              class="absolute inset-0 w-full h-full object-cover" />
-        <div class="absolute inset-0 flex items-start justify-center pt-10 z-10">
+        <div class="absolute inset-0 flex items-start justify-center pt-6 lg:pt-10 z-10">
           <a href="#" class="btn-pill">Observe Again</a>
         </div>
       </div>
@@ -731,11 +732,11 @@
     <div class="rail-track" data-side="right" data-band="top"    style="height: 220px;"></div>
 
     <div class="grid grid-cols-12 gap-6 mb-16">
-      <div class="col-span-6 sec-label reveal">
+      <div class="col-span-12 lg:col-span-6 sec-label reveal">
         <span style="color: var(--ink-dim);">[05]</span>
         <span class="ml-2" style="color: var(--ink);">EVENT HORIZON</span>
       </div>
-      <div class="col-start-9 col-span-4 sec-label reveal" data-delay="1" style="color: var(--ink-dim);">
+      <div class="col-span-12 lg:col-start-9 lg:col-span-4 sec-label reveal" data-delay="1" style="color: var(--ink-dim);">
         WHERE GRAVITY<br/>OUTRUNS LIGHT
       </div>
     </div>
@@ -752,7 +753,7 @@
 
     <div class="frame relative">
       <div class="grid grid-cols-12 gap-6 items-center bh-row">
-        <div class="col-span-12 md:col-span-5 reveal relative z-10" data-delay="1">
+        <div class="col-span-12 lg:col-span-5 reveal relative z-10" data-delay="1">
           <h2 class="display-xl text-[color:var(--ink)] mb-8" style="font-size: clamp(38px, 5.2vw, 78px);">
             Where Light<br/>
             <span style="color: var(--ink-mute);">Forgets To</span><br/>
@@ -787,7 +788,7 @@
     <div class="rail-track" data-side="right" data-band="bottom" style="top: 0; bottom: 0;"></div>
 
     <div class="grid grid-cols-12 gap-6">
-      <div class="col-start-2 col-span-3 reveal" data-delay="1">
+      <div class="col-span-12 lg:col-start-2 lg:col-span-3 reveal" data-delay="1">
         <div class="flex items-start gap-3">
           <span class="conn-dot mt-2"></span>
           <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
@@ -795,7 +796,7 @@
           </p>
         </div>
       </div>
-      <div class="col-start-6 col-span-3 reveal" data-delay="2">
+      <div class="col-span-12 lg:col-start-6 lg:col-span-3 reveal" data-delay="2">
         <div class="flex items-start gap-3">
           <span class="conn-dot mt-2"></span>
           <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
@@ -803,7 +804,7 @@
           </p>
         </div>
       </div>
-      <div class="col-start-10 col-span-3 reveal" data-delay="3">
+      <div class="col-span-12 lg:col-start-10 lg:col-span-3 reveal" data-delay="3">
         <div class="flex items-start gap-3">
           <span class="conn-dot mt-2"></span>
           <p class="sec-label" style="color: var(--ink); line-height: 1.6;">
@@ -822,9 +823,9 @@
   <div class="rail-track" data-side="left"></div>
   <div class="rail-track" data-side="right"></div>
 
-  <div class="grid grid-cols-12 gap-6 items-start">
+  <div class="grid grid-cols-12 gap-y-10 gap-x-6 items-start">
     <!-- Brand -->
-    <div class="col-span-3 flex flex-col gap-2">
+    <div class="col-span-12 lg:col-span-3 flex flex-col gap-2">
       <div class="flex items-center gap-3">
         <span class="hex-glyph"></span>
         <span class="font-display font-bold tracking-[0.18em] text-[18px]" style="letter-spacing:.18em;">WEBB</span>
@@ -835,7 +836,7 @@
     </div>
 
     <!-- Nav columns -->
-    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
+    <ul class="col-span-6 lg:col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
       <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Deep Field</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#section-01">Begin Journey</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#section-02">Pillars</a></li>
@@ -843,7 +844,7 @@
       <li><a class="hover:text-[color:var(--ink)]" href="#section-03">The Unknown</a></li>
     </ul>
 
-    <ul class="col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
+    <ul class="col-span-6 lg:col-span-3 font-mono text-[11px] uppercase leading-[1.9] tracking-[0.18em] text-[color:var(--ink-dim)]">
       <li><a class="hover:text-[color:var(--ink)]" href="#">About</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#">Team</a></li>
       <li><a class="hover:text-[color:var(--ink)]" href="#">News</a></li>
@@ -851,7 +852,7 @@
     </ul>
 
     <!-- Email -->
-    <div class="col-span-3 flex flex-col gap-3">
+    <div class="col-span-12 lg:col-span-3 flex flex-col gap-3">
       <p class="sec-label" style="color:var(--ink);">Stay In Touch</p>
       <form onsubmit="event.preventDefault(); this.querySelector('input').value=''; this.querySelector('p').textContent='— received.';" class="flex flex-col gap-2">
         <input class="email-input" type="email" required placeholder="Your email"/>
@@ -861,11 +862,11 @@
   </div>
 
   <!-- Bottom row -->
-  <div class="grid grid-cols-12 gap-6 mt-20 pt-6 border-t border-[color:var(--line)]">
-    <p class="col-span-6 font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
+  <div class="grid grid-cols-12 gap-4 mt-20 pt-6 border-t border-[color:var(--line)]">
+    <p class="col-span-12 lg:col-span-6 font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
       © 2026 — WEBB
     </p>
-    <p class="col-span-6 text-right font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
+    <p class="col-span-12 lg:col-span-6 lg:text-right font-mono text-[10px] tracking-[0.18em] uppercase text-[color:var(--ink-mute)]">
       Privacy Policy &nbsp;&nbsp;|&nbsp;&nbsp; Terms and Conditions
     </p>
   </div>
